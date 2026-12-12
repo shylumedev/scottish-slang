@@ -9,7 +9,8 @@
   body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 1rem; background: #fafafa; color: #222; }
   .wrap { max-width: 800px; margin: 0 auto; }
   h1 { margin: 0 0 1rem; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.2px; }
-  video { width: 100%; height: auto; background: #111; border-radius: 10px; display: block; margin-bottom: 1rem; }
+  .video-wrap { position: relative; padding-bottom: 56.25%; height: 0; background: #111; border-radius: 10px; overflow: hidden; margin-bottom: 1rem; }
+  .video-wrap iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
   .slangs { display: grid; gap: 0.6rem; }
   .slang { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem 0.9rem; cursor: pointer; transition: .15s; }
   .slang:hover { border-color: #0ea5e9; }
@@ -31,16 +32,16 @@
 <body>
 <div class="wrap">
   <h1>Scottish Slang — Learn from Video</h1>
-  <video controls id="vid" poster="#"></video>
+  <div class="video-wrap" id="player"></div>
   <div class="slangs" id="list"></div>
   <p class="note">Click any slang to jump to that moment in the video.<br>
-  To use your own Scottish video, replace the <code>VIDEO</code> link near the bottom of this file, and update <code>SLANGS</code> with the timestamps each slang appears.</p>
+  To use your own timestamps, edit <code>SLANGS</code> near the bottom of this file with the seconds each slang appears.</p>
 </div>
 <script>
-const VIDEO = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+const VIDEO_ID = '8WrkTXcpFe0';
 
 // Each slang: t = seconds it appears in the video.
-// Replace these with real Scottish words from your video and their true timestamps.
+// Watch your video and replace these timestamps with the real ones.
 const SLANGS = [
   { t: 5,   word: 'Braw',     mean: 'Good, fine, excellent.',        ex: "That's a braw day." },
   { t: 15,  word: 'Wee',      mean: 'Small, little.',                ex: "A wee dram." },
@@ -55,11 +56,31 @@ const SLANGS = [
   { t: 150, word: 'Peely-wally', mean: 'Pale, looking unwell.',      ex: "Ye look peely-wally." },
 ];
 
-const vid = document.getElementById('vid');
-const list = document.getElementById('list');
-vid.src = VIDEO;
-
+let player;
 let active = null;
+let poller;
+
+function fmt(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+}
+
+function highlight() {
+  if (!player) return;
+  const now = player.getCurrentTime();
+  let cur = null;
+  for (let i = SLANGS.length - 1; i >= 0; i--) {
+    if (now >= SLANGS[i].t) { cur = SLANGS[i]; break; }
+  }
+  if (cur !== active) {
+    active = cur;
+    const want = cur ? cur.t : -1;
+    [...document.getElementById('list').children].forEach(el =>
+      el.classList.toggle('active', Number(el.dataset.t) === want));
+  }
+}
+
 SLANGS.forEach(s => {
   const el = document.createElement('div');
   el.className = 'slang';
@@ -68,28 +89,30 @@ SLANGS.forEach(s => {
     `<div class="row"><div class="time">${fmt(s.t)}</div><div class="word">${s.word}</div></div>` +
     `<div class="mean">${s.mean}</div>` +
     `<div class="ex">${s.ex}</div>`;
-  el.onclick = () => { vid.currentTime = s.t; vid.play(); };
-  list.appendChild(el);
+  el.onclick = () => { player.seekTo(s.t, true); };
+  document.getElementById('list').appendChild(el);
 });
 
-vid.ontimeupdate = () => {
-  const now = vid.currentTime;
-  let cur = null;
-  for (let i = SLANGS.length - 1; i >= 0; i--) {
-    if (now >= SLANGS[i].t) { cur = SLANGS[i]; break; }
-  }
-  if (cur !== active) {
-    active = cur;
-    const want = cur ? cur.t : -1;
-    [...list.children].forEach(el => el.classList.toggle('active', Number(el.dataset.t) === want));
-  }
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('player', {
+    height: '100%', width: '100%',
+    videoId: VIDEO_ID,
+    playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+    events: { onReady: () => {
+      poller = setInterval(() => {
+        try {
+          const state = player.getPlayerState();
+          if (state === 1) highlight(); // 1 = playing
+        } catch (e) {}
+      }, 500);
+    } }
+  });
 };
 
-function fmt(s) {
-  const m = Math.floor(s / 60);
-  const sec = Math.floor(s % 60);
-  return `${m}:${sec < 10 ? '0' : ''}${sec}`;
-}
+const tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+const first = document.getElementsByTagName('script')[0];
+first.parentNode.insertBefore(tag, first);
 </script>
 </body>
 </html>
