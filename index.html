@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scottish Slang — Learn from Video</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 1rem; background: #f5f5f5; color: #222; }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  h1 { margin: 0 0 1rem; font-size: 1.5rem; }
+  video { width: 100%; max-height: 55vh; background: #111; border-radius: 8px; display: block; margin-bottom: 1rem; }
+  .slangs { display: grid; gap: 0.75rem; }
+  .slang { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem 1rem; cursor: pointer; transition: .15s; }
+  .slang:hover { border-color: #0ea5e9; }
+  .slang.active { border-color: #0ea5e9; background: #e0f7fe; }
+  .slang.active .word { color: #036; }
+  .row { display: flex; gap: 0.5rem; align-items: baseline; }
+  .time { color: #666; font-size: 0.85rem; white-space: nowrap; }
+  .word { font-weight: 700; font-size: 1.05rem; }
+  .mean { color: #444; margin-top: 0.25rem; font-size: 0.95rem; }
+  .ex { color: #888; font-size: 0.85rem; font-style: italic; margin-top: 0.25rem; }
+  .hint { color: #666; font-size: 0.9rem; margin-top: 1rem; line-height: 1.5; }
+  code { background: #eee; padding: 0 0.2rem; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Scottish Slang — Learn from Video</h1>
+  <video controls id="vid"></video>
+  <div class="slangs" id="list"></div>
+  <p class="hint">To use your own video, replace <code>VIDEO</code> in the script below. Add each slang to <code>SLANGS</code> with the seconds (<code>t</code>) it appears. Click any slang to jump to that moment.</p>
+</div>
+<script>
+const VIDEO = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
+
+const SLANGS = [
+  { t: 5,  word: 'Braw',     mean: 'Good, fine, excellent.',        ex: "That's a braw day." },
+  { t: 15, word: 'Wee',      mean: 'Small, little.',                ex: "A wee dram." },
+  { t: 30, word: 'Bonnie',   mean: 'Pretty, beautiful.',            ex: "A bonnie lass." },
+  { t: 45, word: 'Bairn',    mean: 'Child, baby.',                  ex: "Wee bairn." },
+  { t: 60, word: 'Blether',  mean: 'A long chat; also a talker.',   ex: "Stop yer blether." },
+  { t: 75, word: 'Canny',    mean: 'Careful, shrewd, gentle.',      ex: "A canny body." },
+  { t: 90, word: 'Dreich',   mean: 'Dull, gloomy weather.',         ex: "A dreich day." },
+];
+
+const vid = document.getElementById('vid');
+const list = document.getElementById('list');
+vid.src = VIDEO;
+
+let active = null;
+SLANGS.forEach(s => {
+  const el = document.createElement('div');
+  el.className = 'slang';
+  el.dataset.t = s.t;
+  el.innerHTML =
+    `<div class="row"><div class="time">${fmt(s.t)}</div><div class="word">${s.word}</div></div>` +
+    `<div class="mean">${s.mean}</div>` +
+    `<div class="ex">${s.ex}</div>`;
+  el.onclick = () => { vid.currentTime = s.t; vid.play(); };
+  list.appendChild(el);
+});
+
+vid.ontimeupdate = () => {
+  const now = vid.currentTime;
+  let cur = null;
+  for (let i = SLANGS.length - 1; i >= 0; i--) {
+    if (now >= SLANGS[i].t) { cur = SLANGS[i]; break; }
+  }
+  if (cur !== active) {
+    active = cur;
+    const want = cur ? cur.t : -1;
+    [...list.children].forEach(el => el.classList.toggle('active', Number(el.dataset.t) === want));
+  }
+};
+
+function fmt(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+}
+</script>
+</body>
+</html>
