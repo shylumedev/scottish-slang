@@ -9,11 +9,12 @@
   body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 1rem; background: #fafafa; color: #222; }
   .wrap { max-width: 800px; margin: 0 auto; }
   h1 { margin: 0 0 1rem; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.2px; }
+  h2 { margin: 1.5rem 0 0.75rem; font-size: 1.15rem; font-weight: 600; color: #444; }
   .video-wrap { position: relative; padding-bottom: 56.25%; height: 0; background: #111; border-radius: 10px; overflow: hidden; margin-bottom: 1rem; }
   .video-wrap iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
-  .slangs { display: grid; gap: 0.6rem; }
-  .slang { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem 0.9rem; cursor: pointer; transition: .15s; }
-  .slang:hover { border-color: #0ea5e9; }
+  .slangs, .dict { display: grid; gap: 0.6rem; }
+  .slang, .dict-item { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem 0.9rem; cursor: pointer; transition: .15s; }
+  .slang:hover, .dict-item:hover { border-color: #0ea5e9; }
   .slang.active { border-color: #0ea5e9; background: #eef9ff; }
   .slang.active .word { color: #0369a7; }
   .row { display: flex; gap: 0.5rem; align-items: baseline; }
@@ -21,6 +22,11 @@
   .word { font-weight: 700; font-size: 1.05rem; }
   .mean { color: #444; margin-top: 0.25rem; font-size: 0.95rem; }
   .ex { color: #888; font-size: 0.85rem; font-style: italic; margin-top: 0.25rem; }
+  .dict-actions { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+  .speak { background: #fff; border: 1px solid #ddd; border-radius: 6px; width: 30px; height: 30px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; transition: .15s; }
+  .speak:hover { background: #f5f5f5; border-color: #0ea5e9; color: #0ea5e9; }
+  .speak:active { transform: scale(0.95); }
+  .speak.speaking { color: #0ea5e9; border-color: #0ea5e9; background: #eef9ff; }
   .note { color: #666; font-size: 0.9rem; margin-top: 1.25rem; line-height: 1.5; }
   .note code { background: #eee; padding: 0 0.2rem; border-radius: 3px; }
   @media (min-width: 640px) {
@@ -34,8 +40,14 @@
   <h1>Scottish Slang — Learn from Video</h1>
   <div class="video-wrap" id="player"></div>
   <div class="slangs" id="list"></div>
+
+  <h2>Scottish Dictionary</h2>
+  <p style="color:#666;font-size:0.9rem;margin:0 0 0.5rem;">Tap 🔊 to hear how a word sounds.</p>
+  <div class="dict" id="dict"></div>
+
   <p class="note">Click any slang to jump to that moment in the video.<br>
-  To use your own timestamps, edit <code>SLANGS</code> near the bottom of this file with the seconds each slang appears.</p>
+  To use your own timestamps, edit <code>SLANGS</code> near the bottom of this file with the seconds each slang appears.<br>
+  Edit <code>DICTIONARY</code> to add or change dictionary words.</p>
 </div>
 <script>
 const VIDEO_ID = '8WrkTXcpFe0';
@@ -56,14 +68,47 @@ const SLANGS = [
   { t: 150, word: 'Peely-wally', mean: 'Pale, looking unwell.',      ex: "Ye look peely-wally." },
 ];
 
+// Scottish dictionary: word + meaning (+ example). No timestamps — pure reference.
+const DICTIONARY = [
+  { word: 'Braw', mean: 'Good, fine, excellent.', ex: "That's a braw day." },
+  { word: 'Wee', mean: 'Small, little.', ex: "A wee dram." },
+  { word: 'Bonnie', mean: 'Pretty, beautiful.', ex: "A bonnie lass." },
+  { word: 'Bairn', mean: 'Child, baby.', ex: "Wee bairn." },
+  { word: 'Blether', mean: 'A long chat; also a talkative person.', ex: "Stop yer blether." },
+  { word: 'Canny', mean: 'Careful, shrewd, gentle.', ex: "A canny body." },
+  { word: 'Dreich', mean: 'Dull, gloomy weather.', ex: "A dreich day." },
+  { word: 'Ken', mean: 'To know.', ex: "Do ye ken him?" },
+  { word: 'Lassie', mean: 'Girl.', ex: "Wee lassie." },
+  { word: 'Laddie', mean: 'Boy.', ex: "Brave laddie." },
+  { word: 'Peely-wally', mean: 'Pale, looking unwell.', ex: "Ye look peely-wally." },
+  { word: 'Daft', mean: 'Silly, foolish.', ex: "Ye daftie." },
+  { word: 'Chum', mean: 'Friend.', ex: "My best chum." },
+  { word: 'Glaikit', mean: 'Stupid, vacant-looking.', ex: "Don't stand there glaikit." },
+  { word: 'Mince', mean: 'To walk affectedly; also nonsense.', ex: "That's pure mince." },
+];
+
 let player;
 let active = null;
 let poller;
+let speaking = null;
 
 function fmt(s) {
   const m = Math.floor(s / 60);
   const sec = Math.floor(s % 60);
   return `${m}:${sec < 10 ? '0' : ''}${sec}`;
+}
+
+function speak(word) {
+  if (!('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  speaking = word;
+  const utter = new SpeechSynthesisUtterance(word);
+  utter.lang = 'en-GB';
+  utter.rate = 0.9;
+  utter.onend = () => { speaking = null; renderDict(); };
+  utter.onerror = () => { speaking = null; renderDict(); };
+  window.speechSynthesis.speak(utter);
+  renderDict();
 }
 
 function highlight() {
@@ -92,6 +137,28 @@ SLANGS.forEach(s => {
   el.onclick = () => { player.seekTo(s.t, true); };
   document.getElementById('list').appendChild(el);
 });
+
+function renderDict() {
+  const box = document.getElementById('dict');
+  box.innerHTML = '';
+  DICTIONARY.forEach(d => {
+    const el = document.createElement('div');
+    el.className = 'dict-item';
+    const isSpeaking = speaking === d.word;
+    el.innerHTML =
+      `<div class="row"><div class="word">${d.word}</div></div>` +
+      `<div class="mean">${d.mean}</div>` +
+      `<div class="ex">${d.ex}</div>` +
+      `<div class="dict-actions"><button class="speak ${isSpeaking ? 'speaking' : ''}" title="Hear '${d.word}'">&#128266;</button></div>`;
+    el.querySelector('.speak').onclick = (e) => {
+      e.stopPropagation();
+      speak(d.word);
+    };
+    box.appendChild(el);
+  });
+}
+
+renderDict();
 
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player('player', {
