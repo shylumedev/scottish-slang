@@ -6,42 +6,53 @@
 <title>Scottish Slang — Learn from Video</title>
 <style>
   * { box-sizing: border-box; }
-  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 1rem; background: #f5f5f5; color: #222; }
-  .wrap { max-width: 900px; margin: 0 auto; }
-  h1 { margin: 0 0 1rem; font-size: 1.5rem; }
-  video { width: 100%; max-height: 55vh; background: #111; border-radius: 8px; display: block; margin-bottom: 1rem; }
-  .slangs { display: grid; gap: 0.75rem; }
-  .slang { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem 1rem; cursor: pointer; transition: .15s; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 0; padding: 1rem; background: #fafafa; color: #222; }
+  .wrap { max-width: 800px; margin: 0 auto; }
+  h1 { margin: 0 0 1rem; font-size: 1.4rem; font-weight: 600; letter-spacing: -0.2px; }
+  video { width: 100%; height: auto; background: #111; border-radius: 10px; display: block; margin-bottom: 1rem; }
+  .slangs { display: grid; gap: 0.6rem; }
+  .slang { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem 0.9rem; cursor: pointer; transition: .15s; }
   .slang:hover { border-color: #0ea5e9; }
-  .slang.active { border-color: #0ea5e9; background: #e0f7fe; }
-  .slang.active .word { color: #036; }
+  .slang.active { border-color: #0ea5e9; background: #eef9ff; }
+  .slang.active .word { color: #0369a7; }
   .row { display: flex; gap: 0.5rem; align-items: baseline; }
-  .time { color: #666; font-size: 0.85rem; white-space: nowrap; }
+  .time { color: #777; font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .word { font-weight: 700; font-size: 1.05rem; }
   .mean { color: #444; margin-top: 0.25rem; font-size: 0.95rem; }
   .ex { color: #888; font-size: 0.85rem; font-style: italic; margin-top: 0.25rem; }
-  .hint { color: #666; font-size: 0.9rem; margin-top: 1rem; line-height: 1.5; }
-  code { background: #eee; padding: 0 0.2rem; border-radius: 3px; }
+  .note { color: #666; font-size: 0.9rem; margin-top: 1.25rem; line-height: 1.5; }
+  .note code { background: #eee; padding: 0 0.2rem; border-radius: 3px; }
+  @media (min-width: 640px) {
+    .wrap { padding: 0 1rem; }
+    h1 { font-size: 1.6rem; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>Scottish Slang — Learn from Video</h1>
-  <video controls id="vid"></video>
+  <video controls id="vid" poster="#"></video>
   <div class="slangs" id="list"></div>
-  <p class="hint">To use your own video, replace <code>VIDEO</code> in the script below. Add each slang to <code>SLANGS</code> with the seconds (<code>t</code>) it appears. Click any slang to jump to that moment.</p>
+  <p class="note">Click any slang to jump to that moment in the video.<br>
+  To use your own Scottish video, replace the <code>VIDEO</code> link near the bottom of this file, and update <code>SLANGS</code> with the timestamps each slang appears.</p>
 </div>
 <script>
 const VIDEO = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4';
 
+// Each slang: t = seconds it appears in the video.
+// Replace these with real Scottish words from your video and their true timestamps.
 const SLANGS = [
-  { t: 5,  word: 'Braw',     mean: 'Good, fine, excellent.',        ex: "That's a braw day." },
-  { t: 15, word: 'Wee',      mean: 'Small, little.',                ex: "A wee dram." },
-  { t: 30, word: 'Bonnie',   mean: 'Pretty, beautiful.',            ex: "A bonnie lass." },
-  { t: 45, word: 'Bairn',    mean: 'Child, baby.',                  ex: "Wee bairn." },
-  { t: 60, word: 'Blether',  mean: 'A long chat; also a talker.',   ex: "Stop yer blether." },
-  { t: 75, word: 'Canny',    mean: 'Careful, shrewd, gentle.',      ex: "A canny body." },
-  { t: 90, word: 'Dreich',   mean: 'Dull, gloomy weather.',         ex: "A dreich day." },
+  { t: 5,   word: 'Braw',     mean: 'Good, fine, excellent.',        ex: "That's a braw day." },
+  { t: 15,  word: 'Wee',      mean: 'Small, little.',                ex: "A wee dram." },
+  { t: 30,  word: 'Bonnie',   mean: 'Pretty, beautiful.',            ex: "A bonnie lass." },
+  { t: 45,  word: 'Bairn',    mean: 'Child, baby.',                  ex: "Wee bairn." },
+  { t: 60,  word: 'Blether',  mean: 'A long chat; also a talker.',   ex: "Stop yer blether." },
+  { t: 75,  word: 'Canny',    mean: 'Careful, shrewd, gentle.',      ex: "A canny body." },
+  { t: 90,  word: 'Dreich',   mean: 'Dull, gloomy weather.',         ex: "A dreich day." },
+  { t: 105, word: 'Ken',      mean: 'To know.',                      ex: "Do ye ken him?" },
+  { t: 120, word: 'Lassie',   mean: 'Girl.',                         ex: "Wee lassie." },
+  { t: 135, word: 'Laddie',   mean: 'Boy.',                          ex: "Brave laddie." },
+  { t: 150, word: 'Peely-wally', mean: 'Pale, looking unwell.',      ex: "Ye look peely-wally." },
 ];
 
 const vid = document.getElementById('vid');
